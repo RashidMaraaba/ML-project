@@ -52,6 +52,7 @@ python -m experiments.knn_verify        # KNN from scratch: hand example + verif
 python -m experiments.knn_verify --quick   # only the hand example (~3 s)
 python -m experiments.compare_models    # 6 classifiers + baseline, 5-fold CV (~1 min)
 python -m experiments.e1_scaling        # E1 raw vs scaled (~2 min)
+python -m experiments.e2_feature_selection   # E2 mutual information / PCA (~1.5 min)
 ```
 _More commands are added as each phase is completed._
 

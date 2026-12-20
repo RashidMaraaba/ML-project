@@ -1,0 +1,25 @@
+model,method,n_features,roc_auc,roc_auc_std,pr_auc,cost@0.5
+Logistic Regression,all features,45,0.8458,0.0093,0.6608,0.67
+Logistic Regression,drop TotalCharges,44,0.8445,0.0093,0.6593,0.6794
+Logistic Regression,mutual information,5,0.8213,0.0129,0.5968,0.7293
+Logistic Regression,mutual information,10,0.8396,0.0092,0.6461,0.7112
+Logistic Regression,mutual information,15,0.8418,0.0105,0.6495,0.6945
+Logistic Regression,mutual information,20,0.8434,0.0103,0.6531,0.6926
+Logistic Regression,mutual information,30,0.8451,0.0107,0.6538,0.6784
+Logistic Regression,PCA,2,0.8195,0.0129,0.6244,0.7426
+Logistic Regression,PCA,5,0.8372,0.0092,0.6483,0.7233
+Logistic Regression,PCA,10,0.8411,0.0092,0.655,0.6896
+Logistic Regression,PCA,20,0.8437,0.0095,0.6559,0.6889
+Logistic Regression,PCA,30,0.8459,0.0093,0.6609,0.672
+KNN (K=25),all features,45,0.8309,0.0107,0.6109,0.6526
+KNN (K=25),drop TotalCharges,44,0.8294,0.01,0.6019,0.6605
+KNN (K=25),mutual information,5,0.8061,0.0119,0.5558,0.8314
+KNN (K=25),mutual information,10,0.8337,0.015,0.6186,0.7249
+KNN (K=25),mutual information,15,0.8325,0.0138,0.6191,0.7116
+KNN (K=25),mutual information,20,0.8347,0.0137,0.6261,0.7121
+KNN (K=25),mutual information,30,0.8291,0.0121,0.6075,0.7123
+KNN (K=25),PCA,2,0.8261,0.0065,0.6089,0.7614
+KNN (K=25),PCA,5,0.8283,0.0131,0.6148,0.7414
+KNN (K=25),PCA,10,0.8269,0.0093,0.6093,0.7043
+KNN (K=25),PCA,20,0.8303,0.0101,0.6026,0.6505
+KNN (K=25),PCA,30,0.8309,0.0106,0.6108,0.6526

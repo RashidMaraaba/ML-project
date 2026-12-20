@@ -1,0 +1,17 @@
+column,folds_selected_out_of_5
+tenure,5
+MonthlyCharges,5
+InternetService_Fiber optic,5
+OnlineSecurity_No,5
+TechSupport_No,5
+Contract_Month-to-month,5
+Contract_Two year,5
+PaymentMethod_Electronic check,4
+DeviceProtection_No internet service,2
+OnlineBackup_No internet service,2
+TotalCharges,2
+OnlineBackup_No,1
+StreamingMovies_No internet service,1
+DeviceProtection_No,1
+InternetService_No,1
+OnlineSecurity_No internet service,1

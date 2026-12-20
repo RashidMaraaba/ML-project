@@ -286,3 +286,51 @@ sklearn بيحسب المسافة بطريقة سريعة `‖a‖² − 2a·b +
 - **"استعمل MinMaxScaler بدل StandardScaler"** → `src/preprocessing.py` سطر 32: `("scale", MinMaxScaler())` (وضيفه بالـ import). التوقع: KNN بضل أحسن بكثير من raw، والنتيجة قريبة من StandardScaler (الاتنين بيحطّوا الأرقام بنفس الحجم تقريباً). MinMax بيخلي الأرقام 0–1 زي الـ one-hot بالزبط.
 - **"شيل TotalCharges وشغّل KNN raw"** → `DROP_FEATURES = ["TotalCharges"]`. التوقع: الـ raw KNN بيتحسّن، لأنه السيطرة بتنتقل لـ MonthlyCharges و tenure (std ~25–30)، وهدول أقل تطرّفاً، بس لسا بيغطّوا على الـ one-hot. فالـ scaling بضل أحسن.
 - **"ليش ما عملنا scaling للـ one-hot؟"** → هي أصلاً 0/1. لو عملنالها scaling كان الـ category النادرة (مثلاً variance صغير) رح تاخد وزن أكبر بالمسافة.
+
+---
+
+## Phase 5 — E2: كل الـ features مقابل Subset مقابل PCA
+
+**التشغيل:** `python -m experiments.e2_feature_selection` (حوالي 1.5 دقيقة). النتائج بـ `reports/tables/e2_feature_selection.csv` و `e2_selected_features.csv`، والرسمة `reports/figures/e2_feature_selection.png`.
+
+**الطرق:**
+- **Mutual Information** (`SelectKBest(mutual_info_classif, k)`): لكل عمود بيقيس قديش معرفته بتقلّل الشك بالـ Churn، وبنخلّي أعلى k.
+- **PCA**: بيعمل أعمدة جديدة (components) هي تركيبات خطية من الـ 45 عمود، مرتّبة حسب الـ variance. **ما بيشوف الـ label** (unsupervised).
+- **drop TotalCharges**: لأنه مكرر (≈ tenure × MonthlyCharges).
+
+**أهم نقطة (leakage):** الـ selection والـ PCA **خطوات جوا الـ Pipeline**:
+```python
+Pipeline([("pre", make_preprocessor()), ("select", SelectKBest(mi_score, k=10)), ("clf", ...)])
+```
+فبكل fold، الـ MI بينحسب من الـ 4 training folds بس. لو اخترنا الأعمدة من كل الـ train **قبل** الـ CV، كان الـ validation fold ساعد بالاختيار، والنتيجة بتطلع **متفائلة زيادة**.
+
+**النتائج (ROC-AUC، 5-fold CV):**
+| الطريقة | LR | KNN (K=25) |
+|---|---|---|
+| **كل الـ 45 عمود** | **0.846** | 0.831 |
+| drop TotalCharges (44) | 0.845 | 0.829 |
+| MI k=5 | 0.821 | 0.806 |
+| MI k=10 | 0.840 | 0.834 |
+| MI k=20 | 0.843 | **0.835** |
+| PCA 2 | 0.820 | 0.826 |
+| PCA 10 | 0.841 | 0.827 |
+| PCA 30 | 0.846 | 0.831 |
+(الـ std بين الـ folds حوالي **0.01–0.015**)
+
+**التفسير (للمناقشة):**
+1. **LR: ما في ولا subset أحسن من كل الأعمدة.** كل ما نقلّل بينزل شوي، بس 10 أعمدة بس بيعطوا 0.840 (99% من الأداء). يعني أغلب المعلومة موجودة بعدد قليل من الأعمدة.
+2. **KNN: MI k=20 أعلى بـ 0.004.** بس هاد **أصغر بكثير من الـ std (حوالي 0.014)**، فما بنقدر نحكي إنه في تحسّن حقيقي. الفكرة النظرية صحيحة (الأعمدة الضعيفة زي gender بتضيف ضجيج للمسافة)، بس عنا التأثير صغير.
+3. **PCA بـ 2 components بس بيعطي 0.82 لـ LR و 0.826 لـ KNN!** يعني أول اتجاهين (غالباً "مدة العلاقة/العقد" و"نوع الخدمة والسعر") فيهم أغلب الإشارة.
+4. **شيل TotalCharges:** تقريباً ما في فرق (−0.001)، وهاد بيأكد إنه معلومة مكررة.
+5. **ثبات الـ MI (k=10، أي أعمدة انختارت بكل fold):**
+   - **5/5 folds:** tenure، MonthlyCharges، Fiber optic، OnlineSecurity_No، TechSupport_No، Contract_Month-to-month، Contract_Two year
+   - 4/5: Electronic check
+   - الباقي متغيّر: أعمدة "No internet service" (OnlineBackup، DeviceProtection، ...) بتتبادل بين الـ folds. السبب إنها **نفس العمود بالزبط** (كلها = InternetService_No)، فالـ MI بيختار أي وحدة فيهم.
+   - وهاد متطابق مع الـ EDA: Contract و tenure و OnlineSecurity و TechSupport أقوى features.
+
+**القرار:** بنضل على **كل الـ features**. ما في subset أحسن بشكل واضح، وهيك أبسط. وكمان بنتجنّب خطر إنه الـ selection يتغيّر بين الـ folds.
+
+### إذا الدكتور غيّر... (E2)
+- **"خلّي k = 3"** → `K_SELECT` بـ `experiments/e2_feature_selection.py`. التوقع: الأداء بينزل أكثر (أقل من 0.82)، لأنه بنخسر معلومات مهمة.
+- **"ليش PCA مش أحسن؟"** → PCA ما بيشوف الـ label، فبيحتفظ بالاتجاهات اللي فيها variance كبير، ومش بالضرورة اللي بتفرّق بين churn ولا لأ. والـ LR أصلاً بيعطي وزن صغير للأعمدة اللي ما بتفيد.
+- **"اختار الـ features قبل الـ CV"** → الأرقام ممكن تطلع أعلى شوي، بس هاي **leakage**. لازم يكون الاختيار جوا الـ Pipeline.
