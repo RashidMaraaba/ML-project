@@ -135,6 +135,8 @@ model = Pipeline([("pre", make_preprocessor()), ("clf", SomeClassifier())])
 - `src/knn_scratch.py`: الكلاس `KNNScratch(k, weights)`.
 - `experiments/knn_verify.py`: المثال بالإيد، والمقارنة مع sklearn.
 - التشغيل: `python -m experiments.knn_verify` (بياخد حوالي دقيقتين). الجداول بتنحفظ بـ `reports/tables/knn_*.csv`.
+- **بالمناقشة:** `python -m experiments.knn_verify --quick` بيشغّل Part A بس (المثال بالإيد، حوالي 3 ثواني).
+- **بالتجارب E1–E5** بنستعمل `sklearn_knn(k, weights)` من `src/models.py`، لأنه أسرع بكثير وأثبتنا إنه مطابق لتبعنا. الـ `weights="distance"` فيه برضو 1/d²، زي تبعنا. بـ Phase 4 (جدول المقارنة) بنستعمل `KNNScratch` تبعنا.
 
 **الخوارزمية بالكود** (`src/knn_scratch.py`):
 | خطوة | السطر | شو بيعمل |

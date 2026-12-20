@@ -80,7 +80,7 @@ class KNNScratch(ClassifierMixin, BaseEstimator):
 
 def inverse_square_weights(dist):
     """The same 1/d^2 rule as a function, to give sklearn's KNeighborsClassifier(weights=...)
-    for the verification (sklearn's built-in weights="distance" uses 1/d, not 1/d^2)."""
+    (sklearn's built-in weights="distance" uses 1/d, not 1/d^2). See src/models.sklearn_knn."""
     dist = np.asarray(dist, dtype=float)
     w = np.zeros_like(dist)
     for row in range(len(dist)):
