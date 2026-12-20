@@ -30,3 +30,5 @@ CATEGORICAL_FEATURES = [
 # ---- Cost of errors (ASSUMPTION, sensitivity is tested later) ----
 COST_FN = 5   # missed churner -> customer lost
 COST_FP = 1   # retention offer given to a customer who would have stayed
+# Sensitivity analysis (E4): the threshold is re-chosen for each FN cost, with COST_FP = 1
+COST_FN_SENSITIVITY = [3, 5, 10]

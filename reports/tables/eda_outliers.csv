@@ -1,0 +1,4 @@
+feature,Q1,Q3,low_fence,high_fence,min,max,n_outliers
+tenure,9.0,55.0,-60.0,124.0,0.0,72.0,0
+MonthlyCharges,35.66,90.0,-45.84,171.51,18.4,118.75,0
+TotalCharges,407.28,3838.61,-4739.73,8985.62,18.85,8684.8,0

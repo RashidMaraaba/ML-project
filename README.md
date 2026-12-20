@@ -7,6 +7,17 @@ whether a customer will churn. Errors are not equal: missing a churner (false ne
 5× more than giving an offer to a loyal customer (false positive). The decision threshold is chosen to minimise
 this expected cost on validation data, not to maximise accuracy.
 
+## Problem framing
+| | |
+|---|---|
+| **Intended user** | Telecom customer-retention team |
+| **Decision** | Give this customer a retention offer (discount / contract upgrade) — yes or no |
+| **Positive class** | `Churn = 1` (customer will leave) |
+| **False negative** | Churner not contacted → customer and future revenue lost. Assumed cost **5** |
+| **False positive** | Offer given to a customer who would have stayed → cost of the offer. Assumed cost **1** |
+| **Decision rule** | Offer if model score ≥ threshold; threshold minimises expected cost on out-of-fold validation predictions |
+| **Sensitivity** | The 1 : 5 cost ratio is an assumption; the threshold is also re-chosen for FN cost = 3 and 10 (E4) |
+
 ## Dataset
 - IBM Telco Customer Churn — 7,043 customers, 19 input features, binary target `Churn` (~26.5% positive).
 - Source: https://github.com/IBM/telco-customer-churn-on-icp4d (`data/Telco-Customer-Churn.csv`)
@@ -32,7 +43,12 @@ report/          technical report
 ```
 
 ## How to run
-_Filled in as each phase is completed._
+```powershell
+.venv\Scripts\Activate.ps1
+python -m src.data                      # creates / checks the fixed train-test split
+jupyter notebook notebooks/01_eda.ipynb # EDA (figures -> reports/figures, tables -> reports/tables)
+```
+_More commands are added as each phase is completed._
 
 ## Reproducibility
 All randomness uses `RANDOM_STATE = 42` from `src/config.py`. Library versions are pinned in `requirements.txt`.
