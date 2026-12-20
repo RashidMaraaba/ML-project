@@ -3,6 +3,8 @@
 Phase 4 uses (mostly) library default hyperparameters on purpose: tuning is done in E3,
 so this table shows where each model starts.
 """
+import json
+
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
@@ -41,6 +43,23 @@ def get_classifiers(use_scratch_knn=False):
         # that distance to a 0-1 score with a sigmoid (Platt scaling) learned on internal CV folds.
         # (SVC(probability=True) does the same but is deprecated since scikit-learn 1.9.)
         "SVM (RBF)": CalibratedClassifierCV(SVC(kernel="rbf", random_state=config.RANDOM_STATE),
+                                            method="sigmoid", ensemble=False),
+    }
+
+
+def get_tuned_classifiers():
+    """The six classifiers with the hyperparameters chosen in E3 (reports/tables/e3_best_params.json)."""
+    with open(config.TABLES_DIR / "e3_best_params.json") as f:
+        p = json.load(f)
+    seed = config.RANDOM_STATE
+    return {
+        "KNN": sklearn_knn(k=p["KNN"]["n_neighbors"], weights=p["KNN"]["weights"]),
+        "Naive Bayes": GaussianNB(**p["Naive Bayes"]),
+        "Decision Tree": DecisionTreeClassifier(random_state=seed, **p["Decision Tree"]),
+        "Random Forest": RandomForestClassifier(n_estimators=300, random_state=seed, n_jobs=-1,
+                                                **p["Random Forest"]),
+        "Logistic Regression": LogisticRegression(max_iter=1000, **p["Logistic Regression"]),
+        "SVM (RBF)": CalibratedClassifierCV(SVC(kernel="rbf", random_state=seed, **p["SVM (RBF)"]),
                                             method="sigmoid", ensemble=False),
     }
 

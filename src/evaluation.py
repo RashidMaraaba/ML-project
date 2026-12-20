@@ -90,6 +90,26 @@ def metrics_at_threshold(y_true, scores, threshold):
     }
 
 
+THRESHOLDS = np.round(np.arange(0.01, 1.0, 0.01), 2)     # 0.01, 0.02, ..., 0.99
+
+
+def cost_curve(y_true, scores, cost_fn=config.COST_FN, cost_fp=config.COST_FP):
+    """Cost per customer for every threshold in THRESHOLDS."""
+    rows = []
+    for t in THRESHOLDS:
+        y_pred = (np.asarray(scores) >= t).astype(int)
+        rows.append({"threshold": t, "cost": cost_per_customer(y_true, y_pred, cost_fn, cost_fp)})
+    return pd.DataFrame(rows)
+
+
+def best_threshold(y_true, scores, cost_fn=config.COST_FN, cost_fp=config.COST_FP):
+    """Threshold with the lowest cost (on validation / out-of-fold scores, NEVER on test data).
+    If several thresholds give the same lowest cost, the first (lowest) one is kept."""
+    curve = cost_curve(y_true, scores, cost_fn, cost_fp)
+    best = curve.loc[curve["cost"].idxmin()]
+    return float(best["threshold"]), float(best["cost"])
+
+
 def results_table(rows):
     """List of dicts -> rounded DataFrame."""
     return pd.DataFrame(rows).round(4)

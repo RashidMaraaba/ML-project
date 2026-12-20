@@ -1,0 +1,57 @@
+{
+  "cost_fn": 5,
+  "cost_fp": 1,
+  "rule": "cost within one fold-std of the lowest cost",
+  "chosen_on": "5-fold out-of-fold scores of the training set (test set not used)",
+  "candidates": [
+    {
+      "model": "Random Forest",
+      "params": {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "threshold": 0.18,
+      "cv_cost_per_customer": 0.4244,
+      "fold_std": 0.0224
+    },
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "alpha": 0.001
+      },
+      "threshold": 0.14,
+      "cv_cost_per_customer": 0.426,
+      "fold_std": 0.0118
+    },
+    {
+      "model": "SVM (RBF)",
+      "params": {
+        "C": 0.03,
+        "gamma": 0.003
+      },
+      "threshold": 0.16,
+      "cv_cost_per_customer": 0.4375,
+      "fold_std": 0.0275
+    },
+    {
+      "model": "KNN",
+      "params": {
+        "n_neighbors": 101,
+        "weights": "uniform"
+      },
+      "threshold": 0.22,
+      "cv_cost_per_customer": 0.4386,
+      "fold_std": 0.0232
+    },
+    {
+      "model": "Decision Tree",
+      "params": {
+        "max_depth": 8,
+        "min_samples_leaf": 100
+      },
+      "threshold": 0.19,
+      "cv_cost_per_customer": 0.4457,
+      "fold_std": 0.0198
+    }
+  ]
+}

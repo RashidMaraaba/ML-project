@@ -54,6 +54,7 @@ python -m experiments.compare_models    # 6 classifiers + baseline, 5-fold CV (~
 python -m experiments.e1_scaling        # E1 raw vs scaled (~2 min)
 python -m experiments.e2_feature_selection   # E2 mutual information / PCA (~1.5 min)
 python -m experiments.e3_tuning         # E3 validation curves + grid search (~3 min)
+python -m experiments.e4_threshold      # E4 metrics, cost-based threshold, sensitivity, calibration (~30 s)
 ```
 _More commands are added as each phase is completed._
 

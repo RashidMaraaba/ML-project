@@ -1,0 +1,12 @@
+{
+  "model": "Random Forest",
+  "params": {
+    "max_depth": null,
+    "min_samples_leaf": 20
+  },
+  "threshold": 0.18,
+  "cv_cost_per_customer": 0.4244,
+  "cost_fn": 5,
+  "cost_fp": 1,
+  "chosen_on": "5-fold out-of-fold scores of the training set (test set not used)"
+}
