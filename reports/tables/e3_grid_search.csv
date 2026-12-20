@@ -1,0 +1,7 @@
+model,best_params,val_roc_auc,val_std,train_roc_auc,n_combinations,seconds,default_val_roc_auc
+Random Forest,"{""max_depth"": null, ""min_samples_leaf"": 20}",0.8485,0.0094,0.8795,8,11.2169,0.8242
+Logistic Regression,"{""alpha"": 0.001}",0.8463,0.0085,0.85,6,0.8659,0.8458
+KNN,"{""n_neighbors"": 101, ""weights"": ""uniform""}",0.8383,0.0085,0.8451,12,9.9699,0.7834
+SVM (RBF),"{""C"": 0.03, ""gamma"": 0.003}",0.8378,0.0097,0.8399,12,65.193,0.7999
+Decision Tree,"{""max_depth"": 8, ""min_samples_leaf"": 100}",0.8339,0.0094,0.8523,20,2.2238,0.6643
+Naive Bayes,"{""var_smoothing"": 10.0}",0.8322,0.0116,0.8332,8,0.956,0.8203

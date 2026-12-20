@@ -334,3 +334,67 @@ Pipeline([("pre", make_preprocessor()), ("select", SelectKBest(mi_score, k=10)),
 - **"خلّي k = 3"** → `K_SELECT` بـ `experiments/e2_feature_selection.py`. التوقع: الأداء بينزل أكثر (أقل من 0.82)، لأنه بنخسر معلومات مهمة.
 - **"ليش PCA مش أحسن؟"** → PCA ما بيشوف الـ label، فبيحتفظ بالاتجاهات اللي فيها variance كبير، ومش بالضرورة اللي بتفرّق بين churn ولا لأ. والـ LR أصلاً بيعطي وزن صغير للأعمدة اللي ما بتفيد.
 - **"اختار الـ features قبل الـ CV"** → الأرقام ممكن تطلع أعلى شوي، بس هاي **leakage**. لازم يكون الاختيار جوا الـ Pipeline.
+
+---
+
+## Phase 5 — E3: Hyperparameter tuning + Underfitting/Overfitting
+
+**التشغيل:** `python -m experiments.e3_tuning` (حوالي 3 دقائق، أغلبها SVM).
+النتائج: `reports/tables/e3_validation_curves.csv` و `e3_grid_search.csv` و **`e3_best_params.json`** (هاد الملف بيقرأه E4 وما بعده). الرسمة: `reports/figures/e3_validation_curves.png`.
+
+### Part 1: Validation curves (train مقابل validation)
+**KNN** (سطر 34: `K_VALUES`):
+| K | train AUC | val AUC | الفجوة | الحالة |
+|---|---|---|---|---|
+| 1 | 0.998 | 0.647 | 0.350 | **overfitting شديد** |
+| 5 | 0.899 | 0.783 | 0.115 | overfitting |
+| 21 | 0.861 | 0.830 | 0.031 | |
+| **101** | 0.845 | **0.838** | 0.007 | **الأحسن** |
+| 301 | 0.835 | 0.834 | 0.002 | بداية underfitting (خفيف) |
+
+- **K=1:** كل نقطة تدريب أقرب جار إلها هي **حالها** (مسافة 0)، فالـ train AUC ≈ 1.0 (حفظ). على الـ validation بيصير الموديل حسّاس لأي نقطة شاذة → 0.647.
+- **K كبير:** الموديل بيعمل average لجيران كثار، فالحدود بين الكلاسات بتصير ناعمة (smooth). الفجوة بتصير صغيرة، بس لو كبّرنا كثير بيبطّل يشوف التفاصيل المحلية (عند K = 5,634 بيصير كل الزباين نفس الـ score).
+- **ليش K=101 كبير هيك؟** الداتا فيها ضجيج كثير (زباين بنفس الخصائص، واحد ترك وواحد ضل)، فبدنا نعمل average على عدد كبير عشان نقدّر **نسبة** الـ churn بالمنطقة. والمنحنى **مسطّح** من 51 لـ 201 (0.836–0.838)، يعني الاختيار مش حسّاس.
+
+**Decision Tree** (سطر 35: `DEPTHS`):
+| max_depth | train AUC | val AUC | الحالة |
+|---|---|---|---|
+| 1 | 0.729 | 0.729 | **underfitting** (سؤال واحد بس، والاتنين ضعاف) |
+| 3 | 0.825 | 0.817 | |
+| **4** | 0.841 | **0.828** | **الأحسن** |
+| 8 | 0.910 | 0.783 | overfitting |
+| 15 | 0.998 | 0.683 | overfitting شديد |
+| 25 | 1.000 | 0.664 | حفظ كامل |
+
+- **شجرة قصيرة:** ما بتقدر تمثّل العلاقة → الـ train والـ val **الاتنين** ضعاف (underfitting، يعني **bias** عالي).
+- **شجرة عميقة:** كل ورقة فيها زبون أو اتنين → الـ train = 1.0، والـ val بينزل (overfitting، يعني **variance** عالي).
+- **الشكل الكلاسيكي:** الـ train دايماً بيطلع، والـ val بيطلع وبعدين بينزل. أحسن نقطة هي قمة الـ val.
+
+### Part 2: GridSearchCV (كل الموديلات، 5-fold، ROC-AUC)
+| الموديل | أحسن parameters | val AUC | قبل (default) | train AUC |
+|---|---|---|---|---|
+| **Random Forest** | `min_samples_leaf=20` | **0.849** | 0.824 | 0.880 |
+| Logistic Regression | `alpha=0.001` (C=1000) | 0.846 | 0.846 | 0.850 |
+| KNN | K=101، uniform | 0.838 | 0.783 | 0.845 |
+| SVM (RBF) | C=0.03، gamma=0.003 | 0.838 | 0.800 | 0.840 |
+| Decision Tree | depth=8، `min_samples_leaf=100` | 0.834 | 0.664 | 0.852 |
+| Naive Bayes | `var_smoothing=10` | 0.832 | 0.820 | 0.833 |
+
+**التفسير (للمناقشة):**
+1. **كل الموديلات قربت من بعض (0.83–0.85) بعد الـ tuning.** يعني الداتا هي اللي بتحدّد السقف، مش نوع الموديل.
+2. **أكبر تحسّن:** Decision Tree (+0.17) و KNN (+0.055)، وهدول كانوا عاملين overfitting بالـ defaults.
+3. **Decision Tree:** `max_depth=8` مع `min_samples_leaf=100` (كل ورقة لازم يكون فيها 100 زبون على الأقل) أحسن من depth=4 لحاله. الـ `min_samples_leaf` نوع تاني من الـ regularization: بيسمح للشجرة تكون أعمق بالمناطق اللي فيها داتا كثيرة.
+4. **Random Forest:** `min_samples_leaf=20` بيمنع كل شجرة من الحفظ الكامل (الـ train نزل من 1.0 لـ 0.88)، والـ val طلع من 0.824 لـ 0.849.
+5. **LR و SVM:** أحسن قيمة طلعت على حافة الـ grid، بس المنحنى **مسطّح** (الفرق < 0.0005)، فما كمّلنا توسيع.
+   - LR مع `alpha=0.001` يعني regularization ضعيف جداً، فهو تقريباً نفس الـ default.
+   - SVM مع C و gamma صغار يعني حدود ناعمة جداً، قريبة من الخطي، وهاد متطابق مع إنه LR (خطي) أحسن موديل.
+6. **Naive Bayes:** `var_smoothing` كبير بيضيف variance كبيرة لكل feature، فكل الـ features بيصير إلهم تقريباً نفس الـ variance، والـ NB بيصير زي موديل خطي بسيط. فحصنا المنحنى: من 10 لـ 100,000 بيوصل لـ plateau (0.8322 → 0.8328).
+7. ⚠️ **الـ best CV score متفائل شوي:** نفس الـ folds اختارت الـ parameters وقاست الأداء. التقدير الحقيقي بيجي من الـ test set بـ Phase 6.
+
+**`alpha` مقابل `C`:** بـ sklearn 1.10 صار `C` deprecated بـ LogisticRegression. `alpha = 1/C` هي قوة الـ L2 penalty: alpha كبير يعني الـ coefficients بتصغر أكثر (regularization أقوى).
+
+### إذا الدكتور غيّر... (E3)
+- **"شو بيصير لو K=1؟"** → train AUC = 0.998، و val = 0.647. هاد overfitting، والسبب إنه كل نقطة تدريب أقرب جار إلها هي حالها.
+- **"غيّر max_depth لـ 2 / 15"** → depth=2: train 0.79 و val 0.79 (underfitting). depth=15: train 0.998 و val 0.683 (overfitting). الأرقام بـ `e3_validation_curves.csv`.
+  للتجربة السريعة: `python -c "from sklearn.tree import DecisionTreeClassifier as T; from src import data; from src.models import make_pipeline; from src.evaluation import cross_val_with_oof; X,_,y,_=data.load_train_test(); print(cross_val_with_oof(make_pipeline(T(max_depth=15, random_state=42)),X,y)[1].mean())"`
+- **"ضيف قيمة للـ grid"** → `GRIDS` سطر 95. لو أحسن قيمة طلعت عالحافة، لازم توسّع الـ grid، بس وقّف لما المنحنى يصير مسطّح.
