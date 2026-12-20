@@ -668,3 +668,43 @@ Pipeline([("pre", make_preprocessor()), ("select", SelectKBest(mi_score, k=10)),
 - **"غيّر الـ threshold وشغّل على الـ test"** → ممكن **للعرض بس**: عدّل `final_model.json` → `"threshold"`، وشغّل `python -m experiments.final_eval`. بس **لازم تحكي** إنه اختيار الـ threshold من الـ test هو leakage. الـ threshold الشرعي من الـ CV. التوقع: t=0.5 بيعطي cost 0.684 و recall 0.55 (موجود بـ `final_test_metrics.csv`).
 - **"ليش accuracy تبعك 67% بس؟"** → لأنّا قصداً بنعطي عروض زيادة (FP رخيص). الـ accuracy بتعامل الـ FN والـ FP بنفس الوزن، وهاد مش صح هون.
 - **"ليش الموديل فوّت `3400-ESFUW`؟"** → كل الـ features تبعه بتحكي مخلص (tenure 55، two-year). السبب الحقيقي لتركه مش بالداتا.
+
+---
+
+## Phase 7 — Streamlit App
+
+**التشغيل (من فولدر المشروع):**
+```powershell
+.venv\Scripts\Activate.ps1
+streamlit run app/app.py
+```
+بيفتح بالـ browser على `http://localhost:8501`. ولو بدك توقفه: `Ctrl + C` بالـ terminal.
+
+**أجزاء الـ app (`app/app.py`):**
+| الجزء | السطر | شو بيعمل |
+|---|---|---|
+| `load_model()` | 29 | بيحمّل `models/final_model.joblib`. **لو مش موجود** (مثلاً بعد clone من GitHub) بيدرّب نفس الموديل من الـ train، وبيطلع نفس النتيجة بالزبط (جرّبناها) |
+| Sidebar | 66 | تختار تكلفة الـ FN (3 / 5 / 10)، والـ threshold بييجي من `final_model.json`، يعني من الـ CV |
+| الإدخال | | الـ 19 feature. لو `Internet = No` الإضافات الستة بتصير "No internet service" لحالها، و `TotalCharges` بينحسب tenure × Monthly (أو بتدخّله بالإيد) |
+| التنبؤ | 136–137 | `score = predict_proba`، وإذا `score ≥ threshold` بنعطي عرض |
+| الأسباب | 138 | `contributions()` من `src/explain.py`: مساهمة كل feature مقارنة بالزبون المتوسط |
+| تحذيرات | | قيم برّا الـ range، و TotalCharges غريب، وزبون جديد، و two-year |
+| Expanders | | الـ reliability curve، والـ limitations |
+
+**ليش بنعرض الـ score كـ "estimated probability"؟** الـ brief بيقول: ما نعرض scores مش calibrated كأنها احتمالات. الـ LR تبعنا **calibrated**: أكبر انحراف عن الخط القطري 0.029 على الـ CV، و Brier 0.135 (test 0.138). والـ app **بيعرض الـ reliability curve كدليل**، وبيكتب بوضوح إنه "تقدير لزباين مشابهين، مش أكيد".
+
+**ليش الـ expected cost ممكن ما يطابق الـ threshold بالزبط؟** النظري: `offer إذا 5 × p > 1 × (1 − p)`، يعني p > 0.167. بس الـ threshold تبعنا (0.15) **انختار من الداتا**، فممكن يختلف شوي. الـ app بيعرض الحسبتين وبيوضّح هالشي.
+
+**الفحوصات اللي عملناها (`streamlit.testing.v1.AppTest`، بدون browser):**
+- الـ score بالـ app = `predict_proba` مباشرة لنفس الزبون (70% = 70%).
+- Internet = No → أزرار الإضافات بتختفي.
+- FN = 10 → الـ threshold بيصير 0.08.
+- tenure = 90 → تحذير "outside the training range".
+- بدون `final_model.joblib` → نفس النتيجة (48% للزبون الافتراضي).
+- السيرفر الحقيقي بيقوم وبيرد (`/_stcore/health` → ok).
+
+### إذا الدكتور غيّر... (Phase 7)
+- **"غيّر الـ threshold بالـ app"** → بالـ sidebar اختار FN cost تاني. أو لتغيير يدوي: `threshold = THRESHOLDS[cost_fn]` بسطر 66، حطّ مثلاً `threshold = 0.3`. التوقع: زباين أقل بياخدوا عرض.
+- **"جرّب زبون معيّن"** → مثلاً tenure 2، Month-to-month، Fiber، Electronic check، Monthly 84 → score حوالي 70%، و**عرض**. وإذا غيّرت لـ two-year و tenure 60 بدون internet → حوالي 3%، و**بدون عرض**.
+- **"ليش tenure أكبر سبب؟"** → إله أكبر coefficient (−0.98 لكل std). زبون جديد بعيد عن المتوسط (29 شهر)، فـ `coef × (x − x̄)` كبير.
+- **"شو بصير لو دخّلت tenure = 100؟"** → الموديل بيعطي score (الـ LR بيكمّل الخط)، بس الـ app بيحذّر إنه برّا الـ range تبع التدريب (0–72).
