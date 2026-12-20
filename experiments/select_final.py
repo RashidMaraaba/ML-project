@@ -70,10 +70,10 @@ ax.plot([0, 1], [0, 1], color=plotting.INK_2, ls="--", lw=1, label="perfectly ca
 ax.plot(mean_score, frac_pos, color=plotting.COLORS[0], marker="o", markersize=6,
         label=f"final LR (Brier {final['cv_brier']:.3f})")
 ax.axvline(t, color=plotting.INK_2, ls=":", lw=1)
-ax.text(t + 0.01, 0.92, f"threshold {t:.2f}", fontsize=8, color=plotting.INK_2)
+ax.text(t + 0.01, 0.5, f"threshold {t:.2f}", fontsize=8, color=plotting.INK_2)
 ax.set(xlabel="mean model score in bin", ylabel="observed churn rate in bin", xlim=(0, 1), ylim=(0, 1),
        title="Final model - reliability curve (out-of-fold, 10 bins)")
-ax.legend(loc="upper left", fontsize=8)
+ax.legend(loc="lower right", fontsize=8)
 fig.tight_layout()
 plotting.save(fig, "final_calibration.png", config.FIGURES_DIR)
 print("max |observed - predicted| over the 10 bins:", round(float(np.abs(frac_pos - mean_score).max()), 3))
