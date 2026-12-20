@@ -249,3 +249,40 @@ sklearn بيحسب المسافة بطريقة سريعة `‖a‖² − 2a·b +
 - **"غيّر K لـ 25"** → سطر 31: `KNNScratch(k=25, ...)`. التوقع: الـ train AUC بينزل، والـ val بيطلع شوي (smoothing أكثر). بـ E3 رح نشوف المنحنى كامل.
 - **"شيل الـ scaling"** → `make_pipeline(clf, scale=False)` بـ `experiments/compare_models.py`. التوقع: KNN و SVM بيخربوا (`TotalCharges` بيسيطر على المسافة)، LR بيتأثر شوي (convergence)، والـ trees/RF/NB تقريباً ما بيتغيّروا. هاد E1.
 - **"شيل Contract"** → `DROP_FEATURES = ["Contract"]` بـ config. التوقع: الـ AUC بينزل شوي لكل الموديلات، بس مش كثير، لأنه `tenure` و `PaymentMethod` بيعوّضوا جزء.
+
+---
+
+## Phase 5 — E1: Raw مقابل Scaled
+
+**التشغيل:** `python -m experiments.e1_scaling` (حوالي دقيقتين، أغلبها SVM). النتائج بـ `reports/tables/e1_scaling.csv` و `e1_distance_share.csv`، والرسمة `reports/figures/e1_scaling.png`.
+**الفرق الوحيد بين الحالتين:** `make_pipeline(clf, scale=False)` مقابل `scale=True`. بس الأعمدة الرقمية الثلاثة بتتغيّر، والـ one-hot بضل 0/1 بالحالتين.
+
+**Part 1: مين بيقرّر المسافة؟** (نسبة كل feature من مربع المسافة بين زبونين عشوائيين = 2 × variance العمود)
+| | tenure | MonthlyCharges | TotalCharges | الـ 42 عمود الباقيين |
+|---|---|---|---|---|
+| **raw** (std) | 24.6 | 30.1 | **2,277.6** | ≤ 0.5 |
+| **raw** (% من المسافة) | 0.01% | 0.02% | **99.97%** | 0.0002% |
+| **scaled** (% من المسافة) | 8.6% | 8.6% | 8.6% | 74.1% |
+
+→ بدون scaling، الـ KNN **عملياً بيقيس بس الفرق بالـ `TotalCharges`**، وبيتجاهل الـ Contract والـ InternetService وكل إشي تاني. ليش؟ لأنه فرق 1,000 دولار بالـ TotalCharges بيعطي 1,000² = مليون بمربع المسافة، بينما فرق الـ Contract (one-hot) بيعطي أقصى إشي 1² + 1² = 2.
+
+**Part 2: الأداء (ROC-AUC، 5-fold CV)**
+| الموديل | raw | scaled | الفرق |
+|---|---|---|---|
+| KNN (K=5) | 0.743 | 0.783 | **+0.040** |
+| KNN (K=25) | 0.781 | 0.831 | **+0.050** |
+| SVM (RBF) | 0.791 | 0.800 | +0.009 |
+| Logistic Regression (control) | 0.846 | 0.846 | 0 (بس الوقت 12.3 ثانية ← 1.0 ثانية) |
+| Random Forest (control) | 0.824 | 0.824 | 0 |
+
+**التفسير (للمناقشة):**
+1. **KNN أكثر واحد استفاد:** هو حرفياً بيحسب Euclidean distance، فالـ feature اللي الـ range تبعه أكبر بيسيطر.
+2. **SVM استفاد أقل.** الـ RBF kernel `exp(−γ‖a−b‖²)` بيعتمد على المسافة برضو، فالمشكلة موجودة، بس الـ `gamma="scale"` تبع sklearn بيتكيّف مع الـ variance الكلية للداتا. هاد تفسير محتمل للفرق الأصغر، بس ما عملنا تجربة لنثبته. والـ PR-AUC نزل من 0.640 لـ 0.596، يعني الضرر موجود.
+3. **Logistic Regression:** نفس الـ AUC، لأنه الـ coefficient بيتكيّف مع الـ scale (لو ضربنا الـ feature بـ 1000، الـ coefficient بينقسم على 1000). بس الـ optimizer (lbfgs) احتاج **12 مرة وقت أكثر** عشان يتقارب، فالـ scaling بيساعد بالـ convergence.
+4. **Random Forest نفس النتيجة بالزبط:** الشجرة بتسأل "هل tenure < 12؟"، وتغيير الـ scale بيغيّر الرقم 12 بس مش الترتيب ولا التقسيم. فالـ trees **scale-invariant**.
+5. ملاحظة جانبية: KNN بـ K=25 أحسن بكثير من K=5 (0.831 مقابل 0.783)، وهاد تمهيد لـ E3.
+
+### إذا الدكتور غيّر... (E1)
+- **"استعمل MinMaxScaler بدل StandardScaler"** → `src/preprocessing.py` سطر 32: `("scale", MinMaxScaler())` (وضيفه بالـ import). التوقع: KNN بضل أحسن بكثير من raw، والنتيجة قريبة من StandardScaler (الاتنين بيحطّوا الأرقام بنفس الحجم تقريباً). MinMax بيخلي الأرقام 0–1 زي الـ one-hot بالزبط.
+- **"شيل TotalCharges وشغّل KNN raw"** → `DROP_FEATURES = ["TotalCharges"]`. التوقع: الـ raw KNN بيتحسّن، لأنه السيطرة بتنتقل لـ MonthlyCharges و tenure (std ~25–30)، وهدول أقل تطرّفاً، بس لسا بيغطّوا على الـ one-hot. فالـ scaling بضل أحسن.
+- **"ليش ما عملنا scaling للـ one-hot؟"** → هي أصلاً 0/1. لو عملنالها scaling كان الـ category النادرة (مثلاً variance صغير) رح تاخد وزن أكبر بالمسافة.

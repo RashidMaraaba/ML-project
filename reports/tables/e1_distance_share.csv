@@ -1,0 +1,9 @@
+setting,feature,std,share_of_distance_%
+raw,tenure,24.5666,0.0116
+raw,MonthlyCharges,30.1354,0.0175
+raw,TotalCharges,2277.6067,99.9707
+raw,all 42 other columns (one-hot + SeniorCitizen),,0.0002
+scaled,tenure,1.0,8.6192
+scaled,MonthlyCharges,1.0,8.6192
+scaled,TotalCharges,1.0,8.6192
+scaled,all 42 other columns (one-hot + SeniorCitizen),,74.1424
