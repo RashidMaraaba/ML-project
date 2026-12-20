@@ -40,7 +40,9 @@ def make_preprocessor(scale=True, drop_features=None):
     if numeric:
         transformers.append(("num", numeric_pipe, numeric))
     if binary:
-        transformers.append(("bin", "passthrough", binary))    # SeniorCitizen is already 0/1
+        # SeniorCitizen is already 0/1, so it is not scaled. The imputer only matters if a value is
+        # missing (never in the dataset; found in E5: a passthrough let NaN reach the model and crash it).
+        transformers.append(("bin", SimpleImputer(strategy="most_frequent"), binary))
     if categorical:
         transformers.append(("cat", categorical_pipe, categorical))
 

@@ -64,6 +64,15 @@ def get_tuned_classifiers():
     }
 
 
+# Final model, chosen with Rashid after E4 + E5b (see experiments/select_final.py).
+# alpha = 1/C = strength of the L2 penalty; 10 keeps the coefficients small and the model robust.
+FINAL_PARAMS = {"alpha": 10, "max_iter": 1000}
+
+
+def make_final_pipeline():
+    return make_pipeline(LogisticRegression(**FINAL_PARAMS))
+
+
 def make_pipeline(classifier, scale=True, drop_features=None):
     """Preprocessing + classifier in ONE object, so CV refits the preprocessing on each training fold."""
     return Pipeline([("pre", make_preprocessor(scale=scale, drop_features=drop_features)),

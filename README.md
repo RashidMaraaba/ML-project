@@ -55,6 +55,9 @@ python -m experiments.e1_scaling        # E1 raw vs scaled (~2 min)
 python -m experiments.e2_feature_selection   # E2 mutual information / PCA (~1.5 min)
 python -m experiments.e3_tuning         # E3 validation curves + grid search (~3 min)
 python -m experiments.e4_threshold      # E4 metrics, cost-based threshold, sensitivity, calibration (~30 s)
+python -m experiments.e5_robustness     # E5 missing values / noise / shift + subgroup failure cases (~20 s)
+python -m experiments.e5b_lr_regularization   # E5b why the weakly regularized LR is fragile
+python -m experiments.select_final      # fixes the final model + threshold (training data only)
 ```
 _More commands are added as each phase is completed._
 

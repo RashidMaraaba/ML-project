@@ -1,0 +1,21 @@
+variant,scenario,threshold,roc_auc,cost,recall
+LR alpha=0.001 (E3),clean,0.14,0.8456,0.426,0.9211
+LR alpha=0.001 (E3),missing 30%,0.14,0.7173,0.6232,0.8134
+LR alpha=0.001 (E3),noise sigma=1.0,0.14,0.683,0.718,0.701
+LR alpha=0.001 (E3),MonthlyCharges x1.3,0.14,0.8074,0.7325,0.5184
+LR alpha=1,clean,0.16,0.8453,0.4253,0.9043
+LR alpha=1,missing 30%,0.16,0.7907,0.516,0.8849
+LR alpha=1,noise sigma=1.0,0.16,0.7746,0.5442,0.8154
+LR alpha=1,MonthlyCharges x1.3,0.16,0.841,0.4418,0.8689
+LR alpha=10,clean,0.15,0.8446,0.4247,0.9124
+LR alpha=10,missing 30%,0.15,0.8066,0.4911,0.8535
+LR alpha=10,noise sigma=1.0,0.15,0.8012,0.4895,0.8609
+LR alpha=10,MonthlyCharges x1.3,0.15,0.8445,0.4359,0.9171
+"LR alpha=0.001, no MonthlyCharges",clean,0.16,0.8453,0.4251,0.9043
+"LR alpha=0.001, no MonthlyCharges",missing 30%,0.16,0.7898,0.5098,0.8997
+"LR alpha=0.001, no MonthlyCharges",noise sigma=1.0,0.16,0.7778,0.53,0.8268
+"LR alpha=0.001, no MonthlyCharges",MonthlyCharges x1.3,0.16,0.8453,0.4251,0.9043
+Random Forest (E3),clean,0.18,0.8478,0.4244,0.901
+Random Forest (E3),missing 30%,0.18,0.8187,0.4892,0.8288
+Random Forest (E3),noise sigma=1.0,0.18,0.8243,0.4523,0.9043
+Random Forest (E3),MonthlyCharges x1.3,0.18,0.8466,0.426,0.909

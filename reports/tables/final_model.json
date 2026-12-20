@@ -1,0 +1,22 @@
+{
+  "model": "Logistic Regression",
+  "params": {
+    "alpha": 10,
+    "max_iter": 1000
+  },
+  "threshold": 0.15,
+  "cost_fn": 5,
+  "cost_fp": 1,
+  "threshold_for_other_fn_costs": {
+    "3": 0.27,
+    "5": 0.15,
+    "10": 0.08
+  },
+  "cv_cost_per_customer": 0.4247,
+  "cv_roc_auc": 0.8446,
+  "cv_pr_auc": 0.6574,
+  "cv_recall": 0.9124,
+  "cv_precision": 0.4397,
+  "cv_brier": 0.1353,
+  "chosen_on": "5-fold out-of-fold scores of the training set (test set not used)"
+}
