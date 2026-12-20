@@ -1,0 +1,4 @@
+model,threshold,accuracy,precision,recall,f1,roc_auc,pr_auc,TN,FP,FN,TP,cost_per_customer
+Never offer (most_frequent),0.5,0.7346,0.0,0.0,0.0,0.5,0.2654,4139,0,1495,0,1.3268
+Offer everyone (constant=1),0.5,0.2654,0.2654,1.0,0.4194,0.5,0.2654,0,4139,0,1495,0.7346
+Random (stratified),0.5,0.5937,0.2371,0.2395,0.2383,0.4806,0.2586,2987,1152,1137,358,1.2135

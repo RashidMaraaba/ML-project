@@ -47,6 +47,7 @@ report/          technical report
 .venv\Scripts\Activate.ps1
 python -m src.data                      # creates / checks the fixed train-test split
 jupyter notebook notebooks/01_eda.ipynb # EDA (figures -> reports/figures, tables -> reports/tables)
+python -m experiments.baseline          # preprocessing check + Dummy baselines (5-fold CV)
 ```
 _More commands are added as each phase is completed._
 

@@ -27,6 +27,10 @@ CATEGORICAL_FEATURES = [
     "PaperlessBilling", "PaymentMethod",
 ]
 
+# Features to leave out of the model (e.g. ["Contract"] to test removing a strong feature).
+# Empty list = use all 19 features.
+DROP_FEATURES = []
+
 # ---- Cost of errors (ASSUMPTION, sensitivity is tested later) ----
 COST_FN = 5   # missed churner -> customer lost
 COST_FP = 1   # retention offer given to a customer who would have stayed
