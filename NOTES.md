@@ -708,3 +708,22 @@ streamlit run app/app.py
 - **"جرّب زبون معيّن"** → مثلاً tenure 2، Month-to-month، Fiber، Electronic check، Monthly 84 → score حوالي 70%، و**عرض**. وإذا غيّرت لـ two-year و tenure 60 بدون internet → حوالي 3%، و**بدون عرض**.
 - **"ليش tenure أكبر سبب؟"** → إله أكبر coefficient (−0.98 لكل std). زبون جديد بعيد عن المتوسط (29 شهر)، فـ `coef × (x − x̄)` كبير.
 - **"شو بصير لو دخّلت tenure = 100؟"** → الموديل بيعطي score (الـ LR بيكمّل الخط)، بس الـ app بيحذّر إنه برّا الـ range تبع التدريب (0–72).
+
+## Phase 8 — الـ Report (Word)
+
+**شو عملنا:** الـ report بيتولّد بسكربت: `python report/build_report.py` → `report/report.docx`.
+السكربت بيقرا **كل رقم** من `reports/tables/*.csv|json` وكل صورة من `reports/figures/`، يعني ولا رقم مكتوب بالإيد.
+إذا رجّعت أي تجربة وتغيّرت الأرقام، بترجع بتشغّل السكربت وبيطلع report جديد بالأرقام الجديدة.
+
+**بنية الـ report:** 1 المشكلة والـ cost، 2 الداتا (missing، outliers، imbalance، leakage)، 3 الـ methods (pipeline، KNN من الصفر + verification، threshold)،
+4 مقارنة الموديلات، 5 التجارب E1–E5، 6 اختيار الموديل + "شو ما زبط"، 7 الـ test + error analysis، 8 الـ app (screenshots تبعونك)، 9 limitations، 10 reproducibility.
+
+**أرقام لازم تحفظها للمناقشة:**
+- Test: cost **0.424** (CI 0.381–0.466) مقابل offer everyone **0.735**، recall **91.2%**، precision **44.1%**، ROC-AUC **0.841**.
+- CV: cost 0.4247، يعني الـ CV ما كان متفائل.
+- Threshold **0.15** (FN=5)، و 0.27 لـ FN=3، و 0.08 لـ FN=10. النظرية: 1/(1+C_FN).
+- Confusion على الـ test: TN 602، FP 433، FN 33، TP 341.
+
+**إذا الدكتور سأل "ليش مش accuracy؟":** "never offer" دقته 73.5% بس الـ cost تبعه 1.327، وهاد أسوأ إشي. القرار بيتقيّم بالـ cost.
+
+**إذا الدكتور غيّر إشي بالتجارب:** شغّل السكربت تبع التجربة، وبعدين `python report/build_report.py`، فبتتحدّث جداول الـ report لحالها.

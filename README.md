@@ -60,11 +60,11 @@ python -m experiments.e5b_lr_regularization   # E5b why the weakly regularized L
 python -m experiments.select_final      # fixes the final model + threshold (training data only)
 python -m experiments.final_eval        # THE ONLY script that uses the test set (run once)
 streamlit run app/app.py                # the decision-support app (http://localhost:8501)
+python report/build_report.py           # rebuilds report/report.docx from reports/tables + reports/figures
 ```
-_More commands are added as each phase is completed._
 
 ## Reproducibility
 All randomness uses `RANDOM_STATE = 42` from `src/config.py`. Library versions are pinned in `requirements.txt`.
 
 ## Other documents
-`EXPERIMENT_LOG.md` (all trials, including unsuccessful ones) · `AI_DISCLOSURE.md` · `CONTRIBUTIONS.md`
+`report/report.docx`: the technical report (open in Word and Save As PDF) · `EXPERIMENT_LOG.md` (all trials, including unsuccessful ones) · `AI_DISCLOSURE.md` · `CONTRIBUTIONS.md`
