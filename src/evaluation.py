@@ -50,6 +50,29 @@ def oof_scores(model, X, y):
     return cross_val_predict(model, X, y, cv=get_cv(), method="predict_proba")[:, 1]
 
 
+def cross_val_with_oof(model, X, y):
+    """One pass over the 5 folds. For each fold: fit on 4 folds, score the 5th (validation) AND the
+    4 training folds (to see overfitting). Returns
+      oof        : out-of-fold score for every row of X
+      fold_table : one row per fold with train/validation ROC-AUC and PR-AUC
+    """
+    oof = np.zeros(len(y))
+    rows = []
+    for fold, (fit_idx, val_idx) in enumerate(get_cv().split(X, y), start=1):
+        model.fit(X.iloc[fit_idx], y.iloc[fit_idx])
+        s_val = model.predict_proba(X.iloc[val_idx])[:, 1]
+        s_fit = model.predict_proba(X.iloc[fit_idx])[:, 1]
+        oof[val_idx] = s_val
+        rows.append({
+            "fold": fold,
+            "train_roc_auc": roc_auc_score(y.iloc[fit_idx], s_fit),
+            "val_roc_auc": roc_auc_score(y.iloc[val_idx], s_val),
+            "train_pr_auc": average_precision_score(y.iloc[fit_idx], s_fit),
+            "val_pr_auc": average_precision_score(y.iloc[val_idx], s_val),
+        })
+    return oof, pd.DataFrame(rows)
+
+
 def metrics_at_threshold(y_true, scores, threshold):
     """All metrics for one threshold: predict churn (1) if score >= threshold."""
     y_pred = (np.asarray(scores) >= threshold).astype(int)

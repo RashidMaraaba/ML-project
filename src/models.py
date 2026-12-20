@@ -3,6 +3,7 @@
 Phase 4 uses (mostly) library default hyperparameters on purpose: tuning is done in E3,
 so this table shows where each model starts.
 """
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -36,8 +37,11 @@ def get_classifiers(use_scratch_knn=False):
         "Random Forest": RandomForestClassifier(n_estimators=300, random_state=config.RANDOM_STATE,
                                                 n_jobs=-1),
         "Logistic Regression": LogisticRegression(max_iter=1000),
-        # probability=True: SVC learns a score -> probability mapping (Platt scaling, internal CV)
-        "SVM (RBF)": SVC(kernel="rbf", probability=True, random_state=config.RANDOM_STATE),
+        # SVC alone gives a distance to the margin, not a probability. CalibratedClassifierCV maps
+        # that distance to a 0-1 score with a sigmoid (Platt scaling) learned on internal CV folds.
+        # (SVC(probability=True) does the same but is deprecated since scikit-learn 1.9.)
+        "SVM (RBF)": CalibratedClassifierCV(SVC(kernel="rbf", random_state=config.RANDOM_STATE),
+                                            method="sigmoid", ensemble=False),
     }
 
 

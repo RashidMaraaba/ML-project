@@ -50,6 +50,7 @@ jupyter notebook notebooks/01_eda.ipynb # EDA (figures -> reports/figures, table
 python -m experiments.baseline          # preprocessing check + Dummy baselines (5-fold CV)
 python -m experiments.knn_verify        # KNN from scratch: hand example + verification vs sklearn (~2 min)
 python -m experiments.knn_verify --quick   # only the hand example (~3 s)
+python -m experiments.compare_models    # 6 classifiers + baseline, 5-fold CV (~1 min)
 ```
 _More commands are added as each phase is completed._
 

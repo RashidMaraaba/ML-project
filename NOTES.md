@@ -201,3 +201,51 @@ sklearn بيحسب المسافة بطريقة سريعة `‖a‖² − 2a·b +
 - **"غيّر الوزن لـ 1/d"** → `src/knn_scratch.py` سطر 58: `1.0 / dist[row]` (وكمان سطر 90 عشان sklearn يطابق). التوقع: الجيران البعاد بصير وزنهم أكبر شوي، فالنتيجة بتقرب من الـ majority vote. بالمثال: K=5 بيصير 1/1 + 1/3.5 = 1.286 مقابل 1/1.5 + 1/3 + 1/4 = 1.25، فبضل 1 بس بفرق أصغر بكثير.
 - **"K كبير كثير (مثلاً K = كل الـ train)"** → **underfitting**: كل الزباين بياخدوا تقريباً نفس الـ score (نسبة الـ churn العامة 0.265 بالـ uniform)، فالموديل بيتنبأ دايماً بالـ majority class.
 - **"K = 1"** → **overfitting**: الـ train accuracy بتكون ≈ 100% (كل نقطة أقرب جار إلها هي حالها)، بس الـ validation أسوأ. رح نشوفه بـ E3.
+
+---
+
+## Phase 4 — مقارنة الموديلات (5-fold CV)
+
+**الملفات:**
+- `src/models.py`: الدالة `get_classifiers()` (سطر 29) فيها الموديلات، و `make_pipeline()` بتحط الـ preprocessing والموديل بـ object واحد.
+- `experiments/compare_models.py`: التشغيل `python -m experiments.compare_models` (حوالي دقيقة). النتائج بـ `reports/tables/model_comparison_cv.csv`، والرسمة `reports/figures/model_comparison_cv.png`.
+- `src/evaluation.py` → `cross_val_with_oof()`: loop على الـ 5 folds. بكل fold بنعمل fit على 4، وبنحسب الـ scores على الـ fold الخامس (validation) **وعلى** الـ 4 تبع التدريب، عشان نشوف الـ overfitting.
+
+**الموديلات** (hyperparameters افتراضية عن قصد، والـ tuning بيصير بـ E3):
+| الموديل | الإعداد | سطر |
+|---|---|---|
+| KNN | **KNNScratch تبعنا**، K=5، majority vote | 34 |
+| Naive Bayes | `GaussianNB()` | 35 |
+| Decision Tree | default، يعني **بدون حد للعمق** | 36 |
+| Random Forest | 300 شجرة | 37 |
+| Logistic Regression | `max_iter=1000` | 39 |
+| SVM | RBF kernel + Platt scaling (`CalibratedClassifierCV`) | 43 |
+
+**النتائج** (training set، n = 5,634، threshold = 0.5):
+| الموديل | ROC-AUC (val) | ROC-AUC (train) | Recall | Precision | Accuracy | Cost/زبون |
+|---|---|---|---|---|---|---|
+| Logistic Regression | **0.846** | 0.850 | 0.55 | 0.66 | 0.806 | 0.670 |
+| Random Forest | 0.824 | 1.000 | 0.50 | 0.63 | 0.791 | 0.742 |
+| Naive Bayes | 0.820 | 0.822 | **0.84** | 0.46 | 0.695 | **0.470** |
+| SVM (RBF) | 0.800 | 0.865 | 0.46 | 0.69 | 0.802 | 0.774 |
+| KNN (K=5) | 0.783 | 0.899 | 0.54 | 0.57 | 0.768 | 0.723 |
+| Decision Tree | 0.664 | **1.000** | 0.52 | 0.50 | 0.733 | 0.779 |
+| Baseline: نعطي الكل | 0.500 | — | 1.00 | 0.27 | 0.265 | 0.735 |
+
+**كيف تقرأ الجدول (هاد اللي بتحكيه بالمناقشة):**
+1. **ROC-AUC** بيقيس قديش الموديل **بيرتّب** الزباين صح (الـ churner قبل اللي رح يضل)، ومش متعلّق بالـ threshold. **Logistic Regression الأحسن (0.846)**، والـ train تبعه تقريباً نفس الـ val (0.850)، يعني ما في overfitting. معناها إنه العلاقة بالداتا أغلبها خطية (Contract، tenure، ...).
+2. **Decision Tree بدون حد للعمق = overfitting واضح:** train AUC = 1.000 (حفظ الداتا)، و val = 0.664 (الأسوأ). الحل نحدد `max_depth`، ورح نشوفه بـ E3.
+3. **Random Forest:** الـ train برضو 1.000، بس الـ val 0.824، أحسن بكثير من شجرة وحدة. السبب إنه بيعمل average لـ 300 شجرة، كل وحدة على sample مختلف، فالأخطاء بتلغي بعضها (variance بتقل).
+4. **KNN K=5:** فيه فجوة (0.899 train مقابل 0.783 val). K صغير يعني الموديل حسّاس للضجيج، فـ K أكبر غالباً أحسن (E3).
+5. **Naive Bayes أقل تكلفة (0.470)، بس مش لأنه أحسن موديل!** الـ ranking تبعه (0.820) أقل من LR. السبب إنه بيفترض الـ features **مستقلة**، وعنا features مكررة (`TotalCharges` و `tenure`، وأعمدة "No internet service" الستة)، فبيعدّ نفس الدليل أكثر من مرة، والـ scores تبعه بتطلع **مبالغ فيها** (قريبة من 0 أو 1). بـ threshold 0.5 هاد بيخليه يحكي "churn" لكثير زباين (recall 0.84)، وهاد بالصدفة مناسب لـ FN = 5.
+   الحساب: (5 × 233 FN + 1 × 1,483 FP) / 5,634 = 2,648 / 5,634 = **0.470**
+6. **بـ threshold = 0.5، RF و SVM و DT أسوأ من "نعطي الكل" (0.735)!** مع إنه الـ accuracy تبعهم ~0.80. السبب إنه 0.5 مش الـ threshold الصح لما FN أغلى بـ 5 مرات (التوقع النظري حوالي 0.167). عشان هيك **E4 (اختيار الـ threshold) هو أهم خطوة**، ومش رح نختار الموديل النهائي قبلها.
+7. **مرة تانية: الـ accuracy بتضلّل.** SVM إله accuracy 0.802 بس أغلى من الـ baseline.
+
+**ليش `CalibratedClassifierCV` مع SVM؟** SVM بيعطي **مسافة عن الـ margin**، مش احتمال. `CalibratedClassifierCV(method="sigmoid")` بيتعلّم sigmoid (Platt scaling) بيحوّل المسافة لـ score بين 0 و 1. الـ ROC-AUC ما بيتغيّر لأنه الـ sigmoid ما بيغيّر الترتيب. (`SVC(probability=True)` بيعمل نفس الإشي بس صار deprecated بـ sklearn 1.9.)
+
+### إذا الدكتور غيّر... (Phase 4)
+- **"حط `max_depth=5` للـ Decision Tree"** → سطر 36: `DecisionTreeClassifier(max_depth=5, random_state=...)`. التوقع: الـ train AUC بينزل من 1.0، والـ val بيطلع كثير (من 0.66 لحوالي 0.8)، لأنه الـ overfitting بيقل.
+- **"غيّر K لـ 25"** → سطر 31: `KNNScratch(k=25, ...)`. التوقع: الـ train AUC بينزل، والـ val بيطلع شوي (smoothing أكثر). بـ E3 رح نشوف المنحنى كامل.
+- **"شيل الـ scaling"** → `make_pipeline(clf, scale=False)` بـ `experiments/compare_models.py`. التوقع: KNN و SVM بيخربوا (`TotalCharges` بيسيطر على المسافة)، LR بيتأثر شوي (convergence)، والـ trees/RF/NB تقريباً ما بيتغيّروا. هاد E1.
+- **"شيل Contract"** → `DROP_FEATURES = ["Contract"]` بـ config. التوقع: الـ AUC بينزل شوي لكل الموديلات، بس مش كثير، لأنه `tenure` و `PaymentMethod` بيعوّضوا جزء.
