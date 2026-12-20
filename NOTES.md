@@ -570,3 +570,101 @@ Pipeline([("pre", make_preprocessor()), ("select", SelectKBest(mi_score, k=10)),
 - **"خلّي alpha = 0.001"** → `FINAL_PARAMS` بـ `src/models.py`. التوقع: نفس التكلفة على الداتا النظيفة (حوالي 0.426)، بس بيصير هش مع الـ price shift (0.733). شغّل `python -m experiments.e5b_lr_regularization` لتشوف.
 - **"شيل tenure"** → `DROP_FEATURES = ["tenure"]`. التوقع: الأداء بينزل شوي بس، لأنه `TotalCharges` و `Contract` بيحملوا جزء من معلومة "مدة العلاقة". (E5: لما tenure كان فاضي كله، الـ LR الضعيف صار 0.552.)
 - **"زيد الـ noise"** → `SCENARIOS` بـ `experiments/e5_robustness.py`، ضيف sigma أكبر.
+
+---
+
+## Phase 6 — التقييم النهائي على الـ Test Set (مرة وحدة بس)
+
+**التشغيل:** `python -m experiments.final_eval` (هاد **السكربت الوحيد** اللي بيلمس الـ test).
+- الجداول: `final_test_metrics.csv` و `final_test_summary.json` و `final_test_error_profile.csv` و `final_test_errors.csv` و `final_test_subgroups.csv` و `final_test_predictions.csv`
+- الرسومات: `final_test_curves.png` و `final_test_confusion.png`
+- الموديل المحفوظ: `models/final_model.joblib`
+
+**شو عمل السكربت:**
+1. درّب LR (alpha=10) على **كل** الـ train (5,634).
+2. حسب الـ score لكل زبون بالـ test (1,409) **مرة وحدة**.
+3. طبّق الـ threshold **0.15** اللي اخترناه قبل على الـ CV، وما غيّرناه بعد ما شفنا النتيجة.
+
+**النتائج:**
+| | CV (train) | **Test** | 95% CI (bootstrap) |
+|---|---|---|---|
+| Cost / زبون | 0.4247 | **0.4244** | 0.381 – 0.466 |
+| ROC-AUC | 0.845 | **0.841** | 0.820 – 0.863 |
+| Recall | 0.912 | **0.912** | 0.884 – 0.939 |
+| Precision | 0.440 | **0.441** | 0.406 – 0.475 |
+| Brier | 0.135 | 0.138 | |
+
+**Confusion matrix (test):** TN = 602، FP = 433، **FN = 33**، TP = 341.
+الحساب: (5 × 33 + 433) / 1,409 = 598 / 1,409 = **0.424**
+
+**مقارنة مع البدائل (على الـ test):**
+| القاعدة | Cost | Recall | Accuracy |
+|---|---|---|---|
+| **الموديل، t = 0.15** | **0.424** | 0.91 | 0.669 |
+| الموديل، t = 0.5 | 0.684 | 0.55 | **0.799** |
+| نعطي الكل | 0.735 | 1.00 | 0.265 |
+| ما نعطي حدا | 1.327 | 0 | 0.735 |
+
+→ **أرخص بـ 42% من "نعطي الكل"**، وبيعطي عروض لـ 55% بس من الزباين، وبيمسك 91% من الـ churners.
+→ مرة تانية: الـ t=0.5 إله accuracy أعلى (0.80 مقابل 0.67)، بس تكلفته **أعلى بـ 61%**.
+
+**ليش الـ test قريب كثير من الـ CV؟** لأنه ما استعملنا الـ test بأي قرار (لا features، ولا hyperparameters، ولا threshold). فالـ CV كان تقدير صادق. هاد الدليل إنه الـ pipeline ما فيه leakage.
+
+**Sensitivity على الـ test** (thresholds من الـ CV): FN=3 → t=0.27، cost 0.375. FN=10 → t=0.08، cost 0.505، recall 0.97. كل التكاليف أقل من "نعطي الكل" (0.735).
+
+### تحليل الأخطاء (Error analysis)
+**Profile كل مجموعة** (`final_test_error_profile.csv`):
+| | n | tenure (median) | month-to-month | two-year | fiber | electronic check |
+|---|---|---|---|---|---|---|
+| **TP** (churner ومسكناه) | 341 | 7 | 94% | 0% | 70% | 58% |
+| **FN** (churner وفاتنا) | 33 | **48** | **24%** | **27%** | 39% | 21% |
+| **FP** (عرض على الفاضي) | 433 | 18 | **84%** | 1% | 57% | 46% |
+| **TN** | 602 | 53 | 13% | 54% | 19% | 12% |
+
+**1. الـ FN (33 churner فاتونا): "churners بيشبهوا الزباين المخلصين"**
+- tenure طويل (median 48 شهر)، وعقود سنة أو سنتين، ودفع أوتوماتيكي.
+- أمثلة: `3400-ESFUW` (score 0.007، tenure 55، two-year، DSL)، و `8580-QVLOC` (tenure 72، two-year).
+- **ليش؟** كل الـ features تبعهم بتحكي "مخلص": tenure −0.90، Contract −0.78. الموديل ما عنده معلومة عن **سبب الترك** (شكاوى، مكالمات للدعم، عرض من منافس، انتقال سكن)، وهاي المعلومات **مش موجودة بالداتا**.
+- → **Limitation:** هاد خطأ بالداتا مش بالموديل. ولا موديل بيقدر يمسكهم من هالـ features.
+
+**2. الـ FP (433 عرض على الفاضي): "زباين مخلصين بيشبهوا الـ churners"**
+- month-to-month، و fiber، و electronic check، و tenure قصير. **نفس profile الـ TP بالزبط تقريباً.**
+- أمثلة: `2545-EBUPK` (score 0.81، tenure 2، M-t-M، fiber، e-check)، وما ترك.
+- كل الـ 8 FP الأكثر "ثقة" إلهم **نفس الأسباب بالزبط**: tenure +1.0، Contract +0.44، Fiber +0.35.
+- → الموديل **ما بيقدر يميّز جوا** مجموعة "الخطر العالي". بس بما إنه الـ FP رخيص (1)، هاد مقبول.
+
+**3. Subgroups (`final_test_subgroups.csv`):**
+| المجموعة | n | churn | AUC | عروض | Cost | نعطي الكل |
+|---|---|---|---|---|---|---|
+| الكل | 1,409 | 27% | 0.841 | 55% | 0.424 | 0.735 |
+| جداد (≤ 6 شهور) | 311 | 56% | 0.750 | **93%** | 0.428 | **0.444** |
+| month-to-month | 773 | 43% | 0.741 | 89% | 0.524 | 0.574 |
+| two-year | 336 | 3% | 0.747 | 1% | **0.146** | 0.973 |
+| tenure > 48 | 450 | 8% | 0.830 | 17% | 0.282 | 0.922 |
+| بدون internet | 312 | 8% | 0.889 | 21% | 0.240 | 0.920 |
+
+- **قيمة الموديل الحقيقية:** إنه بيحدد مين **ما بيحتاج** عرض (two-year، tenure طويل، بدون internet)، فبيوفّر كثير هناك (0.146 مقابل 0.973).
+- **جوا الزباين الجداد** تقريباً بيعطي الكل عرض (93%)، والتكلفة (0.428) تقريباً نفس "نعطي الكل" (0.444). يعني بهالمجموعة الموديل **ما بيضيف شي تقريباً**.
+- **two-year:** الـ recall = 0 (فاتونا الـ 9 churners كلهم). بس التكلفة أقل بكثير من البديل.
+
+### مثال محلول: كيف الـ LR حسب الـ score لزبون (للمناقشة)
+الزبون `2545-EBUPK` (test): tenure 2، month-to-month، fiber، electronic check، Monthly 84.05.
+`src/explain.py`: `z = base + Σ contributions`. الـ **base** هو الزبون المتوسط، وكل contribution = `coef × (x − x̄)`.
+| | log-odds |
+|---|---|
+| base (زبون متوسط) | −1.630 |
+| tenure (2 بس) | **+1.215** |
+| Contract (M-t-M) | +0.436 |
+| InternetService (fiber) | +0.348 |
+| PaymentMethod (e-check) | +0.242 |
+| TotalCharges (قليل) | −0.217 |
+| باقي الـ 14 feature | +1.085 |
+| **z** | **1.479** |
+
+`score = 1 / (1 + e^(−1.479)) = 0.814` ≥ 0.15، فبنعطيه **عرض**. (هو بالحقيقة ما ترك، فهاد FP.)
+للتشغيل: شوف السطر اللي بيبلّش بـ `contributions(` بـ `experiments/final_eval.py`.
+
+### إذا الدكتور غيّر... (Phase 6)
+- **"غيّر الـ threshold وشغّل على الـ test"** → ممكن **للعرض بس**: عدّل `final_model.json` → `"threshold"`، وشغّل `python -m experiments.final_eval`. بس **لازم تحكي** إنه اختيار الـ threshold من الـ test هو leakage. الـ threshold الشرعي من الـ CV. التوقع: t=0.5 بيعطي cost 0.684 و recall 0.55 (موجود بـ `final_test_metrics.csv`).
+- **"ليش accuracy تبعك 67% بس؟"** → لأنّا قصداً بنعطي عروض زيادة (FP رخيص). الـ accuracy بتعامل الـ FN والـ FP بنفس الوزن، وهاد مش صح هون.
+- **"ليش الموديل فوّت `3400-ESFUW`؟"** → كل الـ features تبعه بتحكي مخلص (tenure 55، two-year). السبب الحقيقي لتركه مش بالداتا.

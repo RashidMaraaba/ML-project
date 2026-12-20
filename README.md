@@ -58,6 +58,7 @@ python -m experiments.e4_threshold      # E4 metrics, cost-based threshold, sens
 python -m experiments.e5_robustness     # E5 missing values / noise / shift + subgroup failure cases (~20 s)
 python -m experiments.e5b_lr_regularization   # E5b why the weakly regularized LR is fragile
 python -m experiments.select_final      # fixes the final model + threshold (training data only)
+python -m experiments.final_eval        # THE ONLY script that uses the test set (run once)
 ```
 _More commands are added as each phase is completed._
 

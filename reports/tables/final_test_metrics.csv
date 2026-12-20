@@ -1,0 +1,5 @@
+rule,threshold,accuracy,precision,recall,f1,roc_auc,pr_auc,TN,FP,FN,TP,cost_per_customer
+"final model, threshold 0.15 (fixed on CV)",0.15,0.6693,0.4406,0.9118,0.5941,0.8408,0.6332,602,433,33,341,0.4244
+"final model, threshold 0.5 (for comparison only)",0.5,0.7991,0.6435,0.5455,0.5904,0.8408,0.6332,922,113,170,204,0.6835
+baseline: offer everyone,0.5,0.2654,0.2654,1.0,0.4195,0.5,0.2654,0,1035,0,374,0.7346
+baseline: never offer,0.5,0.7346,0.0,0.0,0.0,0.5,0.2654,1035,0,374,0,1.3272

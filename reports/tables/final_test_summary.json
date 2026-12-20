@@ -1,0 +1,31 @@
+{
+  "n_test": 1409,
+  "test_churn_rate": 0.2654,
+  "threshold": 0.15,
+  "test_cost_per_customer": 0.4244,
+  "cost_95ci": [
+    0.3811,
+    0.4663
+  ],
+  "cv_cost_per_customer": 0.4247,
+  "test_roc_auc": 0.8408,
+  "roc_auc_95ci": [
+    0.8204,
+    0.8631
+  ],
+  "cv_roc_auc": 0.8446,
+  "test_recall": 0.9118,
+  "recall_95ci": [
+    0.8837,
+    0.9388
+  ],
+  "cv_recall": 0.9124,
+  "test_precision": 0.4406,
+  "precision_95ci": [
+    0.406,
+    0.4748
+  ],
+  "test_brier": 0.1384,
+  "cv_brier": 0.1353,
+  "offers_share": 0.5493
+}
