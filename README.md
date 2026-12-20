@@ -48,6 +48,7 @@ report/          technical report
 python -m src.data                      # creates / checks the fixed train-test split
 jupyter notebook notebooks/01_eda.ipynb # EDA (figures -> reports/figures, tables -> reports/tables)
 python -m experiments.baseline          # preprocessing check + Dummy baselines (5-fold CV)
+python -m experiments.knn_verify        # KNN from scratch: hand example + verification vs sklearn (~2 min)
 ```
 _More commands are added as each phase is completed._
 

@@ -1,0 +1,11 @@
+K,vote,score_class0,score_class1,prediction,sklearn_prediction,same_scores
+1,uniform,0.0,1.0,1,1,True
+1,distance,0.0,1.0,1,1,True
+2,uniform,0.5,0.5,0,0,True
+2,distance,0.3077,0.6923,1,1,True
+3,uniform,0.6667,0.3333,0,0,True
+3,distance,0.3571,0.6429,1,1,True
+4,uniform,0.5,0.5,0,0,True
+4,distance,0.3393,0.6607,1,1,True
+5,uniform,0.6,0.4,0,0,True
+5,distance,0.3636,0.6364,1,1,True
