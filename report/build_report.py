@@ -235,7 +235,7 @@ def title_block():
     p = doc.add_paragraph(style="Title")
     p.add_run("Churn Decision Support for a Telecom Retention Team")
     para("Data Mining & Machine Learning: semester project technical report", size=12, color=INK_2, after=2)
-    para("Authors: [names and student IDs: to be filled in by the team]   |   December 2026", size=10,
+    para("Rashid Maraaba (12219793) and Ibraheem Mahmoud (12218948)   |   December 2026", size=10,
          color=INK_2, after=2)
     para("Code and full history: https://github.com/RashidMaraaba/ML-project", size=10, color=INK_2, after=10)
 
@@ -250,7 +250,7 @@ def title_block():
         f"customer (95% CI {f3(test['cost_95ci'][0])}-{f3(test['cost_95ci'][1])}), against "
         f"{f3(table('final_test_metrics.csv').iloc[2]['cost_per_customer'])} for offering everyone; it finds "
         f"{pct(test['test_recall'])} of churners with ROC-AUC {f3(test['test_roc_auc'])}. "
-        "A Streamlit app shows the decision, a model score and the main reasons for each customer."
+        "A Streamlit app shows the decision, an estimated churn probability and the main reasons for each customer."
     )
 
 
@@ -725,8 +725,8 @@ def section_app():
     para(
         "app/app.py (Streamlit; `streamlit run app/app.py`) loads the saved final pipeline. The user enters one "
         "customer's 19 attributes and gets: the recommendation (offer / no offer) for the chosen FN cost "
-        "(3, 5 or 10, i.e. thresholds 0.27 / 0.15 / 0.08); the **model score**, which is labelled as a model "
-        "score and not a guaranteed probability; the three inputs that push the score up or down most, "
+        "(3, 5 or 10, i.e. thresholds 0.27 / 0.15 / 0.08); the **estimated churn probability**, presented "
+        "together with its reliability curve; the three inputs that push the score up or down most, "
         "computed exactly from the log-odds relative to an average customer; and warnings for weak subgroups "
         "(new or two-year customers, Section 7.1)."
     )
@@ -740,9 +740,12 @@ def section_app():
            "App: a long-tenure, two-year customer gets no offer, with a warning that churners on two-year "
            "contracts are usually missed.")
     para(
-        "**Is the score a probability?** Its reliability curve stays close to the diagonal (Figure 7, right; "
-        "Brier 0.135 in CV, 0.138 on test), so it is a fair risk estimate *for customers like the training "
-        "data*. Under a shift (E5) it is not re-calibrated, so the app labels it a model score."
+        "**Why the app may call it a probability.** The brief allows a score to be shown as a probability "
+        "only if it is calibrated and the reliability curve is shown. The final model's reliability curve stays "
+        "close to the diagonal (Figure 7, right; Brier 0.135 in CV, 0.138 on test), and the app shows this "
+        "curve next to the number. The app also states that the value is an estimate for *similar customers*, "
+        "not a certainty for this one. It has not been re-calibrated for shifted data (E5), so the app's "
+        "limitations say the model must be monitored and retrained."
     )
 
 
