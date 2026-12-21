@@ -23,12 +23,18 @@ this expected cost on validation data, not to maximise accuracy.
 - Source: https://github.com/IBM/telco-customer-churn-on-icp4d (`data/Telco-Customer-Churn.csv`)
 - Local copy: `data/telco_churn.csv`. Column descriptions: `DATA_DICTIONARY.md`.
 
-## Setup (Windows, PowerShell, Python 3.12)
+## Setup from scratch (Windows, PowerShell)
+1. Install **Python 3.12** (python.org installer; tick "Add python.exe to PATH" or use the `py` launcher).
+2. Get the code: `git clone https://github.com/RashidMaraaba/ML-project.git` (or unzip the submission), then
+   open PowerShell **in the project folder**. All commands below are run from this folder.
+3. Create the environment and install the pinned libraries:
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv            # or: python -m venv .venv  (if python 3.12 is on PATH)
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+If PowerShell refuses to run `Activate.ps1`, run once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then activate again.
 
 ## Project structure
 ```
@@ -43,10 +49,12 @@ report/          technical report
 ```
 
 ## How to run
+The dataset, the fixed split and all result tables/figures are already in the repository, so each command can also be run on its own. To rebuild everything, run them in this order (with the environment activated):
 ```powershell
 .venv\Scripts\Activate.ps1
 python -m src.data                      # creates / checks the fixed train-test split
-jupyter notebook notebooks/01_eda.ipynb # EDA (figures -> reports/figures, tables -> reports/tables)
+jupyter nbconvert --to notebook --execute --inplace notebooks/01_eda.ipynb   # EDA (figures -> reports/figures, tables -> reports/tables)
+#   (or open it interactively: jupyter notebook notebooks/01_eda.ipynb)
 python -m experiments.baseline          # preprocessing check + Dummy baselines (5-fold CV)
 python -m experiments.knn_verify        # KNN from scratch: hand example + verification vs sklearn (~2 min)
 python -m experiments.knn_verify --quick   # only the hand example (~3 s)
@@ -58,12 +66,13 @@ python -m experiments.e4_threshold      # E4 metrics, cost-based threshold, sens
 python -m experiments.e5_robustness     # E5 missing values / noise / shift + subgroup failure cases (~20 s)
 python -m experiments.e5b_lr_regularization   # E5b why the weakly regularized LR is fragile
 python -m experiments.select_final      # fixes the final model + threshold (training data only)
-python -m experiments.final_eval        # THE ONLY script that uses the test set (run once)
+python -m experiments.final_eval        # THE ONLY script that uses the test set; also saves models/final_model.joblib (~1 min)
 streamlit run app/app.py                # the decision-support app (http://localhost:8501)
 python report/build_report.py           # rebuilds report/report.docx from reports/tables + reports/figures
 ```
 
 ## Reproducibility
+Re-running `final_eval` does not change any decision (model, threshold and features were fixed on training data before it was first run); it reproduces the same test numbers (test cost 0.4244). This was checked on a fresh clone with a new virtual environment. If `models/final_model.joblib` is missing, the app retrains the final pipeline on the training split at start-up.
 All randomness uses `RANDOM_STATE = 42` from `src/config.py`. Library versions are pinned in `requirements.txt`.
 
 ## Other documents
