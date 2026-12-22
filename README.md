@@ -1,4 +1,6 @@
 # Customer Churn Decision-Support System
+Authors: Rashid Maraaba (12219793), Ibraheem Mahmoud (12218948)
+
 **Technical report (PDF): [report/report.pdf](report/report.pdf)** · Word source: [report/report.docx](report/report.docx)
 
 Data Mining & Machine Learning semester project — An-Najah National University, Computer Engineering.
