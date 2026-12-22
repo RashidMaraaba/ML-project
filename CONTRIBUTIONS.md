@@ -22,4 +22,3 @@ experiments and the report.
 All commits were pushed from Rashid's GitHub account. The commit author therefore does not show who did each
 part; the work was shared as described above.
 
-The use of an AI assistant is described separately in `AI_DISCLOSURE.md`.
