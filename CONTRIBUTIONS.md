@@ -13,7 +13,7 @@ Both members worked together on every phase of the project in shared work sessio
 - models, including the KNN implementation from scratch
 - the controlled experiments (E1–E5)
 - the Streamlit app
-- the technical report
+
 
 The contribution is **equal (50/50)**. Each of us can explain and modify any part of the code, the
 experiments and the report.
