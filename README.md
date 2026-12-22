@@ -1,4 +1,5 @@
 # Customer Churn Decision-Support System
+**Technical report (PDF): [report/report.pdf](report/report.pdf)** · Word source: [report/report.docx](report/report.docx)
 
 Data Mining & Machine Learning semester project — An-Najah National University, Computer Engineering.
 
@@ -76,4 +77,4 @@ Re-running `final_eval` does not change any decision (model, threshold and featu
 All randomness uses `RANDOM_STATE = 42` from `src/config.py`. Library versions are pinned in `requirements.txt`.
 
 ## Other documents
-`report/report.docx`: the technical report (open in Word and Save As PDF) · `EXPERIMENT_LOG.md` (all trials, including unsuccessful ones) · `AI_DISCLOSURE.md` · `CONTRIBUTIONS.md`
+`report/report.pdf`: the technical report (generated as `report/report.docx` by `report/build_report.py`) · `EXPERIMENT_LOG.md` (all trials, including unsuccessful ones) · `AI_DISCLOSURE.md` · `CONTRIBUTIONS.md`

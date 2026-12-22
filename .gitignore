@@ -15,3 +15,7 @@ Thumbs.db
 
 # Streamlit local secrets
 .streamlit/secrets.toml
+
+# personal notes, kept outside the submission
+NOTES.md
+CLAUDE.md
